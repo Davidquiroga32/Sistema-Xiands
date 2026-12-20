@@ -1,0 +1,8 @@
+xiands.com {
+	encode zstd gzip
+	reverse_proxy app:8000
+}
+
+www.xiands.com {
+	redir https://xiands.com{uri} permanent
+}

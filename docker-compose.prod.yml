@@ -1,0 +1,82 @@
+# Producción en un VPS con Docker + Caddy (HTTPS automático), sin Dokploy.
+# Uso: docker compose -f docker-compose.prod.yml up -d --build
+# Las variables se leen de un archivo .env junto a este archivo (no versionado).
+name: xiands
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: XIANDS
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?}
+      APP_URL: ${APP_URL:?}
+      APP_LOCALE: es
+      APP_FALLBACK_LOCALE: es
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: xiands
+      DB_USERNAME: xiands
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      SESSION_DRIVER: database
+      SESSION_SECURE_COOKIE: "true"
+      QUEUE_CONNECTION: database
+      CACHE_STORE: database
+      FILESYSTEM_COMPROBANTES: ${FILESYSTEM_COMPROBANTES:-public}
+      B2_ACCESS_KEY_ID: ${B2_ACCESS_KEY_ID:-}
+      B2_SECRET_ACCESS_KEY: ${B2_SECRET_ACCESS_KEY:-}
+      B2_DEFAULT_REGION: ${B2_DEFAULT_REGION:-}
+      B2_BUCKET: ${B2_BUCKET:-}
+      B2_ENDPOINT: ${B2_ENDPOINT:-}
+      B2_URL: ${B2_URL:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?}
+      ADMIN_NAME: ${ADMIN_NAME:-Administradora}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+    volumes:
+      - app_storage:/app/storage/app
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: xiands
+      MYSQL_USER: xiands
+      MYSQL_PASSWORD: ${DB_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      # Por TCP: durante la inicialización MySQL solo escucha en el socket.
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u xiands -e 'SELECT 1' xiands"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+volumes:
+  mysql_data:
+  app_storage:
+  caddy_data:
+  caddy_config:
