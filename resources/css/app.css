@@ -468,6 +468,16 @@
   :root[data-theme="light"] .bottom-nav-bar {
     background: rgba(255,255,255,0.92);
   }
+
+  /* --- Logo de marca (imagen) --- */
+  .brand-logo {
+    display: block;
+    filter: invert(1);
+    transition: filter 0.25s ease;
+  }
+  :root[data-theme="light"] .brand-logo {
+    filter: none;
+  }
 }
 
 @layer utilities {

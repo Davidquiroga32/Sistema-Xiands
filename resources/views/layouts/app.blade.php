@@ -13,6 +13,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@hasSection('title')@yield('title') — @endif{{ config('app.name', 'XIANDS') }}</title>
 
+    <x-pwa-meta />
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;600;700;900&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
@@ -133,8 +135,7 @@
 <body>
     <header class="top-bar">
         <a href="{{ route('dashboard') }}" class="logo-sm">
-            <div class="logo-sm-icon">X</div>
-            <span>XIANDS</span>
+            <img src="/images/logo.png" alt="XIANDS" class="brand-logo" style="height:24px;width:auto;">
         </a>
         <div class="top-title">@yield('page_title', '')</div>
         <div class="top-actions">
