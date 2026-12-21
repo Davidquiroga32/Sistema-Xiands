@@ -17,14 +17,18 @@
 @endphp
 
 <div x-data="{ tab: 'consignaciones', nueva: @js($errorEnNueva) }">
-    <a href="{{ route('personas.index') }}" class="back-link"><x-icon name="back" size="18" /> Personas</a>
+    <a href="{{ $persona->grupo ? route('grupos.show', $persona->grupo) : route('personas.index') }}" class="back-link"><x-icon name="back" size="18" /> {{ $persona->grupo?->nombre ?? 'Personas' }}</a>
 
     <div class="page-head">
         <div class="flex items-center gap-4 min-w-0">
             <x-avatar :nombre="$persona->nombre_completo" class="avatar-lg" />
             <div class="min-w-0">
                 <h1>{{ $persona->nombre_completo }}</h1>
-                <p class="page-sub flex flex-wrap items-center gap-x-2 gap-y-1">{{ $persona->cedula }} <span class="badge {{ $activa ? 'badge-ok' : '' }}">{{ $activa ? 'Activa' : 'Desactivada' }}</span></p>
+                <p class="page-sub flex flex-wrap items-center gap-x-2 gap-y-1">{{ $persona->cedula }} <span class="badge {{ $activa ? 'badge-ok' : '' }}">{{ $activa ? 'Activa' : 'Desactivada' }}</span>
+                    @if ($persona->grupo)
+                        <span class="group-tag g-{{ $persona->grupo->color }}">{{ $persona->grupo->nombre }}</span>
+                    @endif
+                </p>
             </div>
         </div>
         <div class="flex gap-2 w-full sm:w-auto">

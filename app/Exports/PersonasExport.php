@@ -13,7 +13,7 @@ class PersonasExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMap
 {
     public function query()
     {
-        return Persona::with('creador')->latest();
+        return Persona::with(['creador', 'grupo'])->latest();
     }
 
     public function headings(): array
@@ -25,6 +25,7 @@ class PersonasExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMap
             'Teléfono',
             'Dirección',
             'Codeudor',
+            'Grupo',
             'Registrado por',
             'Fecha Registro',
         ];
@@ -39,6 +40,7 @@ class PersonasExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMap
             $persona->numero_telefono,
             $persona->direccion,
             $persona->nombre_codeudor,
+            $persona->grupo?->nombre ?? 'Sin grupo',
             $persona->creador?->name ?? '—',
             $persona->created_at?->format('Y-m-d H:i'),
         ];

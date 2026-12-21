@@ -18,10 +18,14 @@
         'comprobante_tipo' => 'tipo de comprobante',
     ];
     unset($campos['persona_id']);
+    $nombresGrupos = \App\Models\Grupo::pluck('nombre', 'id');
     $dinero = ['valor_consignado', 'interes_aplicado', 'total_con_interes'];
-    $mostrar = function ($campo, $valor) use ($dinero) {
+    $mostrar = function ($campo, $valor) use ($dinero, $nombresGrupos) {
         if ($valor === null || $valor === '') {
             return '—';
+        }
+        if ($campo === 'grupo_id') {
+            return $nombresGrupos[$valor] ?? 'Grupo eliminado';
         }
         if (in_array($campo, $dinero)) {
             return '$ '.number_format((float) $valor, 0, ',', '.');
@@ -33,6 +37,9 @@
             return \Carbon\Carbon::parse($valor)->translatedFormat('d M Y');
         }
 
+        if ($campo === 'color') {
+            return \App\Models\Grupo::COLORES[$valor] ?? $valor;
+        }
         if (in_array($campo, ['estado', 'comprobante_tipo'])) {
             return $valor === 'pdf' ? 'PDF' : \Illuminate\Support\Str::ucfirst($valor);
         }
@@ -94,13 +101,13 @@
                     $antes = $audit->old_values ?? [];
                     $despues = $audit->new_values ?? [];
                     $cambios = collect($campos)->only(array_keys($antes + $despues));
-                    $cosa = ['Persona' => 'una persona', 'Consignacion' => 'una consignación'][class_basename($audit->auditable_type)] ?? 'un registro';
+                    $cosa = ['Persona' => 'una persona', 'Consignacion' => 'una consignación', 'Grupo' => 'un grupo'][class_basename($audit->auditable_type)] ?? 'un registro';
                     $nombre = $despues['nombre_completo'] ?? $antes['nombre_completo'] ?? null;
                 @endphp
                 <details class="border-b border-line last:border-b-0 group">
                     <summary class="row row-hover !border-b-0 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                         <div class="row-main">
-                            <div class="font-medium">{{ $audit->user?->name ?? 'Sistema' }} {{ mb_strtolower($accion) }} {{ $nombre ? 'a '.$nombre : $cosa }}</div>
+                            <div class="font-medium">{{ $audit->user?->name ?? 'Sistema' }} {{ mb_strtolower($accion) }} {{ $nombre ? 'a '.$nombre : $cosa }}{{ isset($despues['nombre']) || isset($antes['nombre']) ? ': '.($despues['nombre'] ?? $antes['nombre']) : '' }}</div>
                             <div class="row-meta">{{ $audit->created_at->translatedFormat('d M Y, H:i') }}</div>
                         </div>
                         <span class="badge {{ $clase }} hidden sm:inline-flex">{{ class_basename($audit->auditable_type) === 'Consignacion' ? 'Consignación' : class_basename($audit->auditable_type) }}</span>

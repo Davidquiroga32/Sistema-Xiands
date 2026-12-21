@@ -179,5 +179,9 @@ return [
         'fecha_desde' => 'fecha desde',
         'fecha_hasta' => 'fecha hasta',
         'tasa' => 'tasa de interés',
+        'nombre' => 'nombre',
+        'color' => 'color',
+        'grupo_id' => 'grupo',
+        'personas' => 'personas',
     ],
 ];

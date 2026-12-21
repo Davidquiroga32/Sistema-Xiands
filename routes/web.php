@@ -3,6 +3,7 @@
 use App\Http\Controllers\ComprobanteController;
 use App\Http\Controllers\ConsignacionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\GrupoController;
 use App\Http\Controllers\PersonaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReporteController;
@@ -35,6 +36,18 @@ Route::post('personas/{persona}/interes-batch', [PersonaController::class, 'apli
 Route::post('personas/{persona}/cambiar-estado', [PersonaController::class, 'cambiarEstadoBatch'])
     ->middleware('auth')
     ->name('personas.cambiar-estado');
+
+// Grupos de personas (carpetas)
+Route::middleware('auth')->group(function () {
+    Route::get('grupos/sin-grupo', [GrupoController::class, 'sinGrupo'])->name('grupos.sin-grupo');
+    Route::get('grupos/{grupo}', [GrupoController::class, 'show'])->name('grupos.show');
+    Route::post('grupos', [GrupoController::class, 'store'])->name('grupos.store');
+    Route::put('grupos/{grupo}', [GrupoController::class, 'update'])->name('grupos.update');
+    Route::post('grupos/{grupo}/personas', [GrupoController::class, 'agregarPersonas'])->name('grupos.personas');
+    Route::delete('grupos/{grupo}', [GrupoController::class, 'destroy'])
+        ->middleware('role:administradora')
+        ->name('grupos.destroy');
+});
 
 // Consignaciones
 Route::resource('consignaciones', ConsignacionController::class)

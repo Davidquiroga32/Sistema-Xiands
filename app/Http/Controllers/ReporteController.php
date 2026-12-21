@@ -67,7 +67,7 @@ class ReporteController extends Controller
 
             $pdf = Pdf::loadView('pdf.consignaciones', compact('consignaciones', 'totalValor', 'totalIntereses'));
         } else {
-            $personas = Persona::with('creador')->latest()->get();
+            $personas = Persona::with(['creador', 'grupo'])->latest()->get();
 
             $pdf = Pdf::loadView('pdf.personas', compact('personas'));
         }

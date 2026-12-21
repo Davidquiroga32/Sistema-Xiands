@@ -20,6 +20,7 @@ class Persona extends Model implements AuditableContract
         'numero_telefono',
         'direccion',
         'nombre_codeudor',
+        'grupo_id',
         'tasa_interes',
         'created_by',
     ];
@@ -34,6 +35,11 @@ class Persona extends Model implements AuditableContract
     public function creador()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function grupo()
+    {
+        return $this->belongsTo(Grupo::class);
     }
 
     public function consignaciones()

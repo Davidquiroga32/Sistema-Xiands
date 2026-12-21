@@ -14,9 +14,7 @@ class PersonaController extends Controller
 {
     public function index(): View
     {
-        $personas = Persona::latest()->paginate(15);
-
-        return view('personas.index', compact('personas'));
+        return view('personas.index');
     }
 
     public function create(): View

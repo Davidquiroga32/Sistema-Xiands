@@ -29,6 +29,7 @@ class StorePersonaRequest extends FormRequest
             'numero_telefono' => ['nullable', 'string', 'max:20'],
             'direccion' => ['nullable', 'string'],
             'nombre_codeudor' => ['nullable', 'string', 'max:150'],
+            'grupo_id' => ['nullable', 'exists:grupos,id'],
         ];
     }
 }

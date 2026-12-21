@@ -42,6 +42,7 @@
                 <th>Teléfono</th>
                 <th>Dirección</th>
                 <th>Codeudor</th>
+                <th>Grupo</th>
                 <th>Registrado por</th>
                 <th>Fecha registro</th>
             </tr>
@@ -55,6 +56,7 @@
                     <td>{{ $p->numero_telefono ?? '—' }}</td>
                     <td>{{ $p->direccion ?? '—' }}</td>
                     <td>{{ $p->nombre_codeudor ?? '—' }}</td>
+                    <td>{{ $p->grupo?->nombre ?? '—' }}</td>
                     <td>{{ $p->creador?->name ?? '—' }}</td>
                     <td>{{ $p->created_at?->format('d/m/Y') }}</td>
                 </tr>

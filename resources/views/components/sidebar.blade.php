@@ -1,7 +1,7 @@
 @php
     $enlaces = [
         ['dashboard', 'dashboard', 'home', 'Inicio'],
-        ['personas.index', 'personas.*', 'users', 'Personas'],
+        ['personas.index', ['personas.*', 'grupos.*'], 'users', 'Personas'],
         ['consignaciones.index', 'consignaciones.*', 'deposit', 'Consignaciones'],
         ['reportes.index', 'reportes.*', 'chart', 'Reportes'],
     ];
