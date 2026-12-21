@@ -1,5 +1,5 @@
 @extends('errors::minimal')
 
-@section('title', __('Unauthorized'))
+@section('title', 'Debes iniciar sesión')
 @section('code', '401')
-@section('message', __('Unauthorized'))
+@section('message', 'Entra con tu cuenta para ver esta página.')

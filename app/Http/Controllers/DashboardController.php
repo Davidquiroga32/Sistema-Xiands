@@ -18,8 +18,9 @@ class DashboardController extends Controller
         $hoy = Consignacion::vigente()->whereDate('fecha_consignacion', today())->count();
         $mesActual = Consignacion::vigente()->whereMonth('fecha_consignacion', now()->month)
             ->whereYear('fecha_consignacion', now()->year)->count();
-        $mesAnterior = Consignacion::vigente()->whereMonth('fecha_consignacion', now()->subMonth()->month)
-            ->whereYear('fecha_consignacion', now()->subMonth()->year)->count();
+        $anterior = now()->subMonthNoOverflow();
+        $mesAnterior = Consignacion::vigente()->whereMonth('fecha_consignacion', $anterior->month)
+            ->whereYear('fecha_consignacion', $anterior->year)->count();
 
         $ultimasConsignaciones = Consignacion::with('persona')
             ->latest()->take(5)->get();

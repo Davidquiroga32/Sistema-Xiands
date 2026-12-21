@@ -1,53 +1,35 @@
+@php
+    $estados = [
+        'profile-updated' => 'Perfil actualizado.',
+        'password-updated' => 'Contraseña actualizada.',
+    ];
+    $aviso = match (true) {
+        session()->has('error') => ['message' => session('error'), 'type' => 'error'],
+        session()->has('success') => ['message' => session('success'), 'type' => 'success'],
+        isset($estados[session('status')]) => ['message' => $estados[session('status')], 'type' => 'success'],
+        collect($errors->getBags())->contains(fn ($bag) => $bag->any()) => ['message' => 'Revisa los campos marcados.', 'type' => 'error'],
+        default => null,
+    };
+@endphp
+
 <div
     x-data="{
-        show: false,
-        message: '',
-        type: 'success',
-        init() {
-            window.addEventListener('toast', (e) => {
-                this.message = e.detail.message;
-                this.type = e.detail.type || 'success';
-                this.show = true;
-                setTimeout(() => this.show = false, 3500);
-            });
-        }
+        show: false, message: '', type: 'success', timer: null,
+        open(aviso) {
+            this.message = aviso.message;
+            this.type = aviso.type || 'success';
+            this.show = true;
+            clearTimeout(this.timer);
+            this.timer = setTimeout(() => this.show = false, 5000);
+        },
     }"
-    x-show="show"
-    x-transition:enter="transition ease-out duration-300"
-    x-transition:enter-start="translate-y-16 opacity-0"
-    x-transition:enter-end="translate-y-0 opacity-100"
-    x-transition:leave="transition ease-in duration-200"
-    x-transition:leave-start="translate-y-0 opacity-100"
-    x-transition:leave-end="translate-y-16 opacity-0"
-    class="fixed bottom-24 left-4 right-4 z-[300] flex justify-center pointer-events-none"
-    style="display:none;"
-    x-cloak
+    x-init="const aviso = @js($aviso); if (aviso) open(aviso)"
+    @toast.window="open($event.detail)"
 >
-    <div
-        :class="type === 'success' ? 'bg-[rgba(74,122,74,0.95)] border-[rgba(90,154,90,0.4)]' : 'bg-[rgba(180,60,60,0.95)] border-[rgba(200,80,80,0.4)]'"
-        class="px-5 py-3 rounded-xl border backdrop-blur-xl shadow-2xl pointer-events-auto flex items-center gap-3 max-w-sm"
-    >
-        <span x-text="type === 'success' ? '&#10003;' : '&#10005;'" class="text-sm"></span>
-        <span x-text="message" class="text-sm font-medium text-white" style="font-size:0.8rem;"></span>
+    <div class="toast" x-show="show" x-cloak x-transition.opacity role="status">
+        <x-icon name="check" x-show="type === 'success'" />
+        <x-icon name="alert" x-show="type !== 'success'" />
+        <span class="flex-1" x-text="message"></span>
+        <button type="button" @click="show = false" aria-label="Cerrar aviso"><x-icon name="close" size="18" /></button>
     </div>
 </div>
-
-@if (session('success'))
-    <script>
-        document.addEventListener('alpine:init', () => {
-            window.dispatchEvent(new CustomEvent('toast', {
-                detail: { message: @json(session('success')), type: 'success' }
-            }));
-        });
-    </script>
-@endif
-
-@if ($errors->any())
-    <script>
-        document.addEventListener('alpine:init', () => {
-            window.dispatchEvent(new CustomEvent('toast', {
-                detail: { message: 'Corrige los errores antes de continuar.', type: 'error' }
-            }));
-        });
-    </script>
-@endif

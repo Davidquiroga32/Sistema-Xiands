@@ -100,6 +100,12 @@ class ConsignacionController extends Controller
             $data['comprobante_tipo'] = str_contains($file->getClientMimeType(), 'pdf') ? 'pdf' : 'imagen';
         }
 
+        // Si ya tenía interés, se recalcula con la misma tasa para que el total siga cuadrando.
+        if ($consignacion->interes_aplicado > 0 && $consignacion->tasa_aplicada > 0) {
+            $data['interes_aplicado'] = round($data['valor_consignado'] * ($consignacion->tasa_aplicada / 100), 2);
+            $data['total_con_interes'] = round($data['valor_consignado'] + $data['interes_aplicado'], 2);
+        }
+
         $consignacion->update($data);
 
         return redirect()

@@ -1,155 +1,81 @@
 @extends('layouts.app')
 
 @section('title', 'Usuarios')
-@section('page_title', 'Usuarios')
+
+@php
+    // Si la validación falló, se vuelve a abrir la ventana con lo que se había escrito.
+    $formulario = [
+        'id' => old('_usuario'),
+        'name' => old('name', ''),
+        'email' => old('email', ''),
+        'role' => old('role', 'secretaria'),
+    ];
+@endphp
 
 @section('content')
-    <div style="padding:1rem 1.25rem 0.5rem;">
-        <a href="{{ route('profile.edit') }}" class="icon-btn" style="display:inline-flex;text-decoration:none;">
-            &#8592;
-        </a>
+<div x-data="{
+    abierto: @js($errors->any()),
+    f: @js($formulario),
+    nuevo() { this.f = { id: null, name: '', email: '', role: 'secretaria' }; this.abierto = true; },
+    editar(usuario) { this.f = { ...usuario }; this.abierto = true; },
+}">
+    <x-page-header title="Usuarios" subtitle="Personas con acceso al sistema.">
+        <button type="button" class="btn btn-primary" @click="nuevo()"><x-icon name="plus" /> Nuevo usuario</button>
+    </x-page-header>
+
+    <div class="card rows">
+        @foreach ($users as $user)
+            @php $rol = $user->roles->first()?->name ?? 'secretaria'; @endphp
+            <div class="row">
+                <x-avatar :nombre="$user->name" class="hidden sm:flex" />
+                <div class="row-main">
+                    <div class="row-title">{{ $user->name }} @if ($user->is(Auth::user()))<span class="font-normal text-muted">(tú)</span>@endif</div>
+                    <div class="row-meta">{{ $user->email }}</div>
+                    <span class="badge mt-1 sm:hidden {{ $rol === 'administradora' ? 'badge-primary' : '' }}">{{ ucfirst($rol) }}</span>
+                </div>
+                <span class="badge hidden sm:inline-flex {{ $rol === 'administradora' ? 'badge-primary' : '' }}">{{ ucfirst($rol) }}</span>
+                <div class="flex">
+                    <button type="button" class="icon-btn" aria-label="Editar a {{ $user->name }}" title="Editar"
+                            @click="editar(@js(['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $rol]))"><x-icon name="edit" /></button>
+                    @unless ($user->is(Auth::user()))
+                        <x-confirm :action="route('users.destroy', $user)" method="DELETE" title="Eliminar usuario" confirm="Eliminar"
+                            :message="$user->name.' ya no podrá entrar al sistema. No se puede deshacer.'"
+                            :label="'Eliminar a '.$user->name" class="!w-11 !min-h-[44px] !px-0 !border-0"><x-icon name="trash" /></x-confirm>
+                    @endunless
+                </div>
+            </div>
+        @endforeach
     </div>
 
-    <div style="padding:0.5rem 1.25rem 2rem;" x-data="{ editing: null }">
+    <x-bottom-sheet show="abierto" title-expr="f.id ? 'Editar usuario' : 'Nuevo usuario'">
+        <form method="POST" action="{{ route('users.store') }}" :action="f.id ? @js(url('usuarios')) + '/' + f.id : @js(route('users.store'))">
+            @csrf
+            <template x-if="f.id"><input type="hidden" name="_method" value="PATCH"></template>
+            <input type="hidden" name="_usuario" :value="f.id ?? ''">
 
-        {{-- Crear usuario --}}
-        <div class="card-dark" style="padding:1.2rem;margin-bottom:1rem;">
-            <div style="font-family:'Outfit',sans-serif;font-size:0.8rem;font-weight:600;letter-spacing:0.1em;color:var(--silver-bright);margin-bottom:1rem;">Crear usuario</div>
+            <x-field name="name" label="Nombre" id="usuario_name" x-model="f.name" required autocomplete="off" />
+            <x-field name="email" type="email" label="Correo electrónico" id="usuario_email" x-model="f.email" required autocomplete="off" />
 
-            <form method="post" action="{{ route('users.store') }}">
-                @csrf
-
-                <div class="field-dark">
-                    <label class="label-dark" for="name">Nombre</label>
-                    <input type="text" id="name" name="name" class="input-dark" value="{{ old('name') }}" required autocomplete="off">
-                    @error('name')
-                        <p style="color:#f87171;font-size:0.7rem;margin-top:0.4rem;">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="field-dark">
-                    <label class="label-dark" for="email">Correo electr&oacute;nico</label>
-                    <input type="email" id="email" name="email" class="input-dark" value="{{ old('email') }}" required autocomplete="off">
-                    @error('email')
-                        <p style="color:#f87171;font-size:0.7rem;margin-top:0.4rem;">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="field-dark">
-                    <label class="label-dark" for="role">Rol</label>
-                    <select id="role" name="role" class="input-dark" required>
-                        <option value="secretaria" {{ old('role') === 'secretaria' ? 'selected' : '' }}>Secretaria</option>
-                        <option value="administradora" {{ old('role') === 'administradora' ? 'selected' : '' }}>Administradora</option>
-                    </select>
-                    @error('role')
-                        <p style="color:#f87171;font-size:0.7rem;margin-top:0.4rem;">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="field-dark">
-                    <label class="label-dark" for="password">Contrase&ntilde;a</label>
-                    <input type="password" id="password" name="password" class="input-dark" required autocomplete="new-password">
-                    @error('password')
-                        <p style="color:#f87171;font-size:0.7rem;margin-top:0.4rem;">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div class="field-dark">
-                    <label class="label-dark" for="password_confirmation">Confirmar contrase&ntilde;a</label>
-                    <input type="password" id="password_confirmation" name="password_confirmation" class="input-dark" required autocomplete="new-password">
-                </div>
-
-                <button type="submit" class="btn-primary-dark" style="padding:0.75rem;font-size:0.82rem;">
-                    Crear usuario
-                </button>
-            </form>
-        </div>
-
-        {{-- Lista de usuarios --}}
-        <div class="card-dark" style="padding:1.2rem;">
-            <div style="font-family:'Outfit',sans-serif;font-size:0.8rem;font-weight:600;letter-spacing:0.1em;color:var(--silver-bright);margin-bottom:1rem;">
-                Usuarios registrados
-                <span style="color:var(--silver-dark);font-weight:400;margin-left:0.5rem;">({{ $users->count() }})</span>
+            <div class="field">
+                <label class="label" for="usuario_role">Rol</label>
+                <select id="usuario_role" name="role" class="input pr-10" x-model="f.role" required>
+                    <option value="secretaria">Secretaria</option>
+                    <option value="administradora">Administradora</option>
+                </select>
+                <p class="hint" x-text="f.id == @js(Auth::id()) ? 'No puedes cambiar tu propio rol.' : (f.role === 'administradora' ? 'Acceso total, incluidos usuarios e intereses.' : 'Registra personas y consignaciones. No administra usuarios.')"></p>
+                @error('role')
+                    <p class="error">{{ $message }}</p>
+                @enderror
             </div>
 
-            <div style="display:flex;flex-direction:column;gap:0.6rem;">
-                @forelse ($users as $user)
-                    <div style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem;border:1px solid var(--border);border-radius:12px;background:var(--card2);">
-                        <div style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#222,#2e2e2e);border:1px solid var(--border-lit);display:flex;align-items:center;justify-content:center;font-family:'Outfit',sans-serif;font-weight:700;color:var(--silver-light);flex-shrink:0;">
-                            {{ strtoupper(substr($user->name, 0, 1)) }}
-                        </div>
-                        <div style="flex:1;min-width:0;">
-                            <div style="font-size:0.85rem;font-weight:600;color:var(--silver-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $user->name }}</div>
-                            <div style="font-size:0.68rem;color:var(--silver-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $user->email }}</div>
-                        </div>
-                        <span style="font-size:0.6rem;padding:0.25rem 0.6rem;border-radius:8px;letter-spacing:0.05em;text-transform:uppercase;font-weight:600;
-                            {{ $user->hasRole('administradora') ? 'background:rgba(200,180,120,0.12);color:#d8c88a;border:1px solid rgba(200,180,120,0.3);' : 'background:rgba(120,140,180,0.12);color:#a8b8d8;border:1px solid rgba(120,140,180,0.3);' }}">
-                            {{ $user->hasRole('administradora') ? 'Admin' : 'Secretaria' }}
-                        </span>
-                        <div style="display:flex;gap:0.4rem;flex-shrink:0;">
-                            <button type="button"
-                                    @click="editing = @js(['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $user->roles->first()->name ?? 'secretaria'])"
-                                    class="icon-btn" title="Editar" style="width:32px;height:32px;font-size:0.75rem;">&#9998;</button>
-                            @if ($user->id !== Auth::id())
-                                <form method="post" action="{{ route('users.destroy', $user) }}" onsubmit="return confirm('¿Eliminar a {{ $user->name }}?');">
-                                    @csrf
-                                    @method('delete')
-                                    <button type="submit" class="icon-btn" title="Eliminar" style="width:32px;height:32px;font-size:0.75rem;color:#f87171;">&#10005;</button>
-                                </form>
-                            @endif
-                        </div>
-                    </div>
-                @empty
-                    <p style="font-size:0.75rem;color:var(--silver-dark);text-align:center;padding:1rem;">No hay usuarios registrados.</p>
-                @endforelse
+            <x-password-input id="usuario_password" label="Contraseña" hint="Mínimo 8 caracteres. Al editar, déjala vacía para conservar la actual." ::required="!f.id" autocomplete="new-password" />
+            <x-password-input id="usuario_password_confirmation" name="password_confirmation" label="Repite la contraseña" ::required="!f.id" autocomplete="new-password" />
+
+            <div class="sheet-actions">
+                <button type="button" class="btn btn-secondary" @click="abierto = false">Cancelar</button>
+                <button type="submit" class="btn btn-primary" x-text="f.id ? 'Guardar cambios' : 'Crear usuario'">Guardar</button>
             </div>
-        </div>
-
-        {{-- Modal editar --}}
-        <div x-show="editing !== null" x-cloak @click.self="editing = null" @keydown.escape.window="editing = null"
-             style="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.8);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;">
-            <div style="width:90%;max-width:400px;background:var(--card2);border:1px solid var(--border);border-radius:20px;padding:1.5rem;max-height:90vh;overflow-y:auto;">
-                <div style="font-family:'Outfit',sans-serif;font-size:1rem;font-weight:600;color:var(--silver-bright);margin-bottom:1rem;">Editar usuario</div>
-
-                <form method="post" :action="'/usuarios/' + editing.id" @submit="editing = null">
-                    @csrf
-                    @method('patch')
-
-                    <div class="field-dark">
-                        <label class="label-dark" for="edit_name">Nombre</label>
-                        <input type="text" id="edit_name" name="name" class="input-dark" x-model="editing.name" required autocomplete="off">
-                    </div>
-
-                    <div class="field-dark">
-                        <label class="label-dark" for="edit_email">Correo electr&oacute;nico</label>
-                        <input type="email" id="edit_email" name="email" class="input-dark" x-model="editing.email" required autocomplete="off">
-                    </div>
-
-                    <div class="field-dark">
-                        <label class="label-dark" for="edit_role">Rol</label>
-                        <select id="edit_role" name="role" class="input-dark" x-model="editing.role" required>
-                            <option value="secretaria">Secretaria</option>
-                            <option value="administradora">Administradora</option>
-                        </select>
-                    </div>
-
-                    <div class="field-dark">
-                        <label class="label-dark" for="edit_password">Nueva contrase&ntilde;a (opcional)</label>
-                        <input type="password" id="edit_password" name="password" class="input-dark" autocomplete="new-password">
-                    </div>
-
-                    <div class="field-dark">
-                        <label class="label-dark" for="edit_password_confirmation">Confirmar contrase&ntilde;a</label>
-                        <input type="password" id="edit_password_confirmation" name="password_confirmation" class="input-dark" autocomplete="new-password">
-                    </div>
-
-                    <div style="display:flex;gap:0.75rem;">
-                        <button type="button" @click="editing = null" class="btn-outline-dark">Cancelar</button>
-                        <button type="submit" class="btn-solid-dark">Guardar</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-    </div>
+        </form>
+    </x-bottom-sheet>
+</div>
 @endsection

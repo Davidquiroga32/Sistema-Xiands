@@ -1,139 +1,111 @@
 @extends('layouts.app')
 
-@section('title', 'Consignaci&oacute;n')
-@section('page_title', 'Consignaci&oacute;n')
+@section('title', 'Consignación')
 
 @section('content')
-    <div style="padding:0.85rem 1.25rem 0;display:flex;gap:1rem;align-items:center;">
-        <a href="{{ url()->previous() == url()->current() ? route('consignaciones.index') : url()->previous() }}" class="back-btn">&#8592;</a>
-        <div class="top-title" style="padding:0;">Consignaci&oacute;n</div>
-        <div style="margin-left:auto;"></div>
-    </div>
+    @php
+        $persona = $consignacion->persona;
+        $esAdmin = Auth::user()->hasRole('administradora');
+        $tasa = (float) ($persona?->tasa_interes ?: 5);
+        $tieneInteres = $consignacion->interes_aplicado > 0;
+        $vigente = $consignacion->estado === 'vigente';
+    @endphp
 
-    <div style="padding:1.5rem 1.25rem;" x-data="{ fullscreen: false }">
-        @if ($consignacion->persona)
-            <a href="{{ route('personas.show', $consignacion->persona) }}" class="card-dark-hover" style="padding:1rem 1.1rem;text-decoration:none;display:flex;align-items:center;gap:1rem;margin-bottom:1.2rem;">
-                @php
-                    $words = explode(' ', $consignacion->persona->nombre_completo);
-                    $initials = strtoupper(($words[0][0] ?? '') . ($words[1][0] ?? $words[0][1] ?? ''));
-                @endphp
-                <div style="width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#222,#2e2e2e);border:1px solid var(--border-lit);display:flex;align-items:center;justify-content:center;font-family:'Outfit',sans-serif;font-size:1rem;font-weight:700;color:var(--silver-light);flex-shrink:0;position:relative;overflow:hidden;">
-                    {{ $initials }}
-                    <div style="position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,0.1),transparent 50%);"></div>
-                </div>
-                <div style="flex:1;min-width:0;">
-                    <div style="font-family:'Outfit',sans-serif;font-size:0.95rem;font-weight:600;color:var(--silver-bright);">
-                        {{ $consignacion->persona->nombre_completo }}
-                    </div>
-                    <div style="font-size:0.72rem;color:var(--silver-dark);margin-top:0.2rem;">
-                        {{ $consignacion->persona->cedula }}
-                    </div>
-                </div>
-                <div style="color:var(--silver-dark);font-size:0.8rem;">&#8594;</div>
-            </a>
-        @endif
+    <x-page-header title="Consignación" :back="route('consignaciones.index')" back-label="Consignaciones">
+        <a href="{{ route('consignaciones.edit', $consignacion) }}" class="btn btn-secondary"><x-icon name="edit" /> Editar</a>
+        <form method="POST" action="{{ route('consignaciones.toggle-estado', $consignacion) }}">
+            @csrf
+            <button type="submit" class="btn {{ $vigente ? 'btn-primary' : 'btn-secondary' }}">{{ $vigente ? 'Marcar finalizada' : 'Volver a vigente' }}</button>
+        </form>
+    </x-page-header>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;margin-bottom:1rem;">
-            <div class="card-dark" style="padding:1rem 0.9rem;text-align:center;grid-column:1/-1;position:relative;">
-                <div style="position:absolute;top:0.5rem;right:0.7rem;">
-                    <span style="font-size:0.55rem;letter-spacing:0.1em;text-transform:uppercase;padding:0.2rem 0.55rem;border-radius:100px;font-weight:600;
-                        {{ $consignacion->estado === 'vigente' ? 'color:#7ab87a;background:rgba(74,154,74,0.12);border:1px solid rgba(74,154,74,0.25);' : 'color:var(--silver-dark);background:rgba(255,255,255,0.04);border:1px solid var(--border);' }}">
-                        {{ $consignacion->estado === 'vigente' ? 'Vigente' : 'Finalizada' }}
-                    </span>
+    <div class="grid gap-4 lg:grid-cols-[1.2fr_1fr] items-start">
+        <div class="grid gap-4 min-w-0">
+            <section class="card card-pad">
+                <div class="flex items-start justify-between gap-3">
+                    <p class="text-muted">Valor consignado</p>
+                    <x-estado-badge :estado="$consignacion->estado" />
                 </div>
-                <div style="font-family:'Outfit',sans-serif;font-size:1.8rem;font-weight:700;" class="gradient-text">
-                    {{ '$ ' . number_format($consignacion->valor_consignado, 0, ',', '.') }}
-                </div>
-                <div style="font-size:0.6rem;color:var(--silver-dark);letter-spacing:0.08em;text-transform:uppercase;margin-top:0.15rem;">Valor consignado</div>
-            </div>
-            <div class="card-dark" style="padding:0.85rem 0.9rem;">
-                <div style="font-size:0.6rem;color:var(--silver-dark);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.3rem;">Fecha</div>
-                <div style="font-size:0.9rem;color:var(--silver-bright);font-weight:500;">{{ \Carbon\Carbon::parse($consignacion->fecha_consignacion)->format('d M Y') }}</div>
-            </div>
-            <div class="card-dark" style="padding:0.85rem 0.9rem;">
-                <div style="font-size:0.6rem;color:var(--silver-dark);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.3rem;">Tipo</div>
-                <div style="font-size:0.9rem;color:var(--silver-bright);font-weight:500;">{{ $consignacion->comprobante_tipo ?: 'Efectivo' }}</div>
-            </div>
-            <div class="card-dark" style="padding:0.85rem 0.9rem;">
-                <div style="font-size:0.6rem;color:var(--silver-dark);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.3rem;">Inter&eacute;s aplicado</div>
-                <div style="font-size:0.9rem;color:{{ $consignacion->interes_aplicado > 0 ? '#7ab87a' : 'var(--silver-dark)' }};font-weight:500;">
-                    @if ($consignacion->interes_aplicado > 0)
-                        @php
-                            $tasa = $consignacion->tasa_aplicada ?? ($consignacion->persona->tasa_interes ?? null);
-                        @endphp
-                        {{ '$ ' . number_format($consignacion->interes_aplicado, 0, ',', '.') }}
-                        @if ($tasa)
-                            <span style="font-size:0.72rem;">({{ $tasa }}%)</span>
-                        @endif
+                <p class="font-headings font-semibold money text-4xl mt-1">@pesos($consignacion->valor_consignado)</p>
+
+                <dl class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-line">
+                    <div class="stat">
+                        <dt>Interés{{ $tieneInteres && $consignacion->tasa_aplicada ? ' ('.str_replace('.', ',', (float) $consignacion->tasa_aplicada).'%)' : '' }}</dt>
+                        <dd class="{{ $tieneInteres ? 'text-ok' : '' }}">
+                            @if ($tieneInteres)
+                                @pesos($consignacion->interes_aplicado)
+                            @else
+                                Sin aplicar
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="stat">
+                        <dt>Total</dt>
+                        <dd>@pesos($consignacion->total_con_interes > 0 ? $consignacion->total_con_interes : $consignacion->valor_consignado)</dd>
+                    </div>
+                </dl>
+
+                @if (! $tieneInteres && $esAdmin)
+                    <form method="POST" action="{{ route('consignaciones.interes', $consignacion) }}" class="mt-5">
+                        @csrf
+                        <button type="submit" class="btn btn-secondary btn-block">Aplicar interés del {{ str_replace('.', ',', $tasa) }}%</button>
+                    </form>
+                @endif
+            </section>
+
+            @if ($consignacion->comprobante_path && $comprobanteUrl)
+                <section class="card card-pad">
+                    <h2 class="card-title">Comprobante</h2>
+                    @if ($consignacion->comprobante_tipo === 'imagen')
+                        <a href="{{ $comprobanteUrl }}" target="_blank" rel="noopener" class="block">
+                            <img src="{{ $comprobanteUrl }}" alt="Comprobante de la consignación" class="w-full max-h-[520px] object-contain rounded-lg" loading="lazy">
+                        </a>
+                        <p class="hint">Toca la imagen para verla completa.</p>
                     @else
-                        No aplicado
+                        <a href="{{ $comprobanteUrl }}" target="_blank" rel="noopener" class="btn btn-secondary btn-block"><x-icon name="file" /> Ver documento PDF</a>
                     @endif
-                </div>
-            </div>
-            <div class="card-dark" style="padding:0.85rem 0.9rem;">
-                <div style="font-size:0.6rem;color:var(--silver-dark);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.3rem;">Total con inter&eacute;s</div>
-                <div style="font-size:0.9rem;color:var(--silver-bright);font-weight:500;">
-                    {{ $consignacion->total_con_interes > 0 ? '$ ' . number_format($consignacion->total_con_interes, 0, ',', '.') : '$ ' . number_format($consignacion->valor_consignado, 0, ',', '.') }}
-                </div>
-            </div>
-            @if ($consignacion->observacion)
-                <div class="card-dark" style="padding:0.85rem 0.9rem;grid-column:1/-1;">
-                    <div style="font-size:0.6rem;color:var(--silver-dark);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.3rem;">Observaci&oacute;n</div>
-                    <div style="font-size:0.9rem;color:var(--silver-bright);font-weight:500;">{{ $consignacion->observacion }}</div>
-                </div>
+                </section>
             @endif
-            <div class="card-dark" style="padding:0.85rem 0.9rem;">
-                <div style="font-size:0.6rem;color:var(--silver-dark);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.3rem;">Registrado por</div>
-                <div style="font-size:0.9rem;color:var(--silver-bright);font-weight:500;">{{ $consignacion->creador?->name ?? '—' }}</div>
-            </div>
-            <div class="card-dark" style="padding:0.85rem 0.9rem;">
-                <div style="font-size:0.6rem;color:var(--silver-dark);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.3rem;">Fecha registro</div>
-                <div style="font-size:0.9rem;color:var(--silver-bright);font-weight:500;">{{ $consignacion->created_at->format('d M Y H:i') }}</div>
-            </div>
         </div>
 
-        @if ($consignacion->comprobante_path && isset($comprobanteUrl))
-            <div class="card-dark" style="padding:1rem;margin-bottom:1rem;">
-                <div style="font-size:0.6rem;color:var(--silver-dark);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.5rem;">Comprobante</div>
-                @if (($consignacion->comprobante_tipo ?? '') === 'imagen')
-                    <img src="{{ $comprobanteUrl }}" alt="Comprobante" style="width:100%;border-radius:8px;cursor:pointer;" @click="fullscreen = true">
-                    <div x-show="fullscreen" x-cloak @click.self="fullscreen = false"
-                        style="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.95);display:flex;align-items:center;justify-content:center;">
-                        <button @click="fullscreen = false"
-                            style="position:absolute;top:1rem;right:1rem;z-index:10;width:44px;height:44px;border-radius:50%;border:1px solid var(--border-lit);background:var(--card);color:var(--silver-bright);font-size:1.2rem;display:flex;align-items:center;justify-content:center;cursor:pointer;">&times;</button>
-                        <img src="{{ $comprobanteUrl }}" alt="Comprobante" style="max-width:100%;max-height:100vh;object-fit:contain;padding:1rem;">
+        <div class="grid gap-4 min-w-0">
+            @if ($persona)
+                <a href="{{ route('personas.show', $persona) }}" class="card row row-hover">
+                    <x-avatar :nombre="$persona->nombre_completo" />
+                    <div class="row-main">
+                        <div class="row-title">{{ $persona->nombre_completo }}</div>
+                        <div class="row-meta">{{ $persona->cedula }}</div>
                     </div>
-                @else
-                    <a href="{{ $comprobanteUrl }}" target="_blank" style="display:flex;align-items:center;gap:0.5rem;padding:0.75rem 1rem;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;text-decoration:none;color:var(--silver-light);font-size:0.8rem;transition:all 0.2s;">
-                        <span style="font-size:1.5rem;">&#9671;</span>
-                        <span>Ver documento</span>
-                    </a>
-                @endif
-            </div>
-        @endif
+                    <x-icon name="chevron" size="18" class="text-faint" />
+                </a>
+            @endif
 
-        @if (!$consignacion->interes_aplicado && (Auth::user()->hasRole('administradora') || Auth::user()->hasRole('admin')))
-            <form method="POST" action="{{ route('consignaciones.interes', $consignacion) }}" style="margin-bottom:1rem;">
-                @csrf
-                <button type="submit" class="btn-primary-dark" style="padding:0.85rem;font-size:0.82rem;">
-                    Aplicar Inter&eacute;s (5%)
-                </button>
-            </form>
-        @endif
+            <section class="card card-pad">
+                <h2 class="card-title">Detalle</h2>
+                <dl class="details">
+                    <div><dt>Fecha</dt><dd>{{ $consignacion->fecha_consignacion->translatedFormat('d M Y') }}</dd></div>
+                    <div><dt>Comprobante</dt><dd>{{ ['imagen' => 'Imagen', 'pdf' => 'PDF'][$consignacion->comprobante_tipo] ?? 'Sin comprobante' }}</dd></div>
+                    @if ($consignacion->observacion)
+                        <div><dt>Observación</dt><dd>{{ $consignacion->observacion }}</dd></div>
+                    @endif
+                    <div>
+                        <dt>Registrada por</dt>
+                        <dd>{{ $consignacion->creador?->name ?? '—' }}<br><span class="text-sm font-normal text-muted">{{ $consignacion->created_at->translatedFormat('d M Y, H:i') }}</span></dd>
+                    </div>
+                    @if ($consignacion->interes_aplicado_by)
+                        <div>
+                            <dt>Interés aplicado por</dt>
+                            <dd>{{ $consignacion->interesAplicadoPor?->name ?? '—' }}<br><span class="text-sm font-normal text-muted">{{ $consignacion->interes_aplicado_at ? \Carbon\Carbon::parse($consignacion->interes_aplicado_at)->translatedFormat('d M Y, H:i') : '' }}</span></dd>
+                        </div>
+                    @endif
+                </dl>
+            </section>
 
-        @if ($consignacion->interes_aplicado_by)
-            <div style="font-size:0.65rem;color:var(--silver-dark);text-align:center;margin-bottom:1rem;">
-                Inter&eacute;s aplicado por {{ $consignacion->interesAplicadoPor?->name ?? '—' }}
-                el {{ $consignacion->interes_aplicado_at ? \Carbon\Carbon::parse($consignacion->interes_aplicado_at)->format('d M Y H:i') : '—' }}
-            </div>
-        @endif
-
-        <form method="POST" action="{{ route('consignaciones.toggle-estado', $consignacion) }}" style="margin-bottom:1rem;">
-            @csrf
-            <button type="submit" class="btn-primary-dark" style="padding:0.75rem;font-size:0.78rem;width:100%;
-                {{ $consignacion->estado === 'vigente' ? 'background:linear-gradient(135deg,#3a2e1e,#4a3a2a);' : 'background:linear-gradient(135deg,#1e3a1e,#2a4a2a);' }}">
-                {{ $consignacion->estado === 'vigente' ? 'Marcar como finalizada' : 'Marcar como vigente' }}
-            </button>
-        </form>
+            @if ($esAdmin)
+                <x-confirm :action="route('consignaciones.destroy', $consignacion)" method="DELETE" title="Eliminar consignación"
+                    message="Dejará de aparecer en los listados y totales, y su comprobante se borrará. No se puede deshacer desde la aplicación."
+                    confirm="Eliminar" class="btn-block"><x-icon name="trash" /> Eliminar consignación</x-confirm>
+            @endif
+        </div>
     </div>
 @endsection

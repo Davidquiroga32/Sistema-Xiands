@@ -1,5 +1,5 @@
 @extends('errors::minimal')
 
-@section('title', __('Not Found'))
+@section('title', 'No encontramos esta página')
 @section('code', '404')
-@section('message', __('Not Found'))
+@section('message', 'Puede que el registro se haya eliminado o que el enlace esté mal escrito.')

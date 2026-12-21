@@ -1,84 +1,46 @@
 @extends('layouts.app')
 
 @section('title', 'Inicio')
-@section('page_title', 'Inicio')
 
 @section('content')
-    <div style="padding:1.2rem 1.25rem;">
-        <p style="font-size:0.8rem;color:var(--silver-dark);letter-spacing:0.04em;">
-            Bienvenido, <span style="color:var(--silver-light);font-weight:600;">{{ Auth::user()->name }}</span>
-        </p>
+    <x-page-header :title="'Hola, '.\Illuminate\Support\Str::before(Auth::user()->name, ' ')" subtitle="Resumen de las consignaciones vigentes.">
+        <a href="{{ route('personas.create') }}" class="btn btn-secondary"><x-icon name="users" /> Nueva persona</a>
+        <a href="{{ route('consignaciones.create') }}" class="btn btn-primary hidden sm:inline-flex"><x-icon name="plus" /> Nueva consignación</a>
+    </x-page-header>
+
+    <div class="grid gap-4 lg:grid-cols-[1.15fr_1fr] mb-6">
+        <section class="card card-pad">
+            <p class="text-muted">Total vigente con intereses</p>
+            <p class="font-headings font-semibold money text-4xl lg:text-5xl mt-1">@pesos($totalConsignado + $totalIntereses)</p>
+            <dl class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-line">
+                <div class="stat"><dt>Consignado</dt><dd>@pesos($totalConsignado)</dd></div>
+                <div class="stat"><dt>Intereses</dt><dd class="text-ok">@pesos($totalIntereses)</dd></div>
+            </dl>
+        </section>
+
+        <section class="card card-pad">
+            <dl class="grid grid-cols-2 gap-x-4 gap-y-5">
+                <div class="stat"><dt>Personas activas</dt><dd>{{ $totalPersonas }}</dd></div>
+                <div class="stat"><dt>Consignaciones vigentes</dt><dd>{{ $totalConsignaciones }}</dd></div>
+                <div class="stat"><dt>Con fecha de hoy</dt><dd>{{ $hoy }}</dd></div>
+                <div class="stat"><dt>Este mes</dt><dd>{{ $mesActual }} <span class="extra">{{ $mesAnterior }} el mes pasado</span></dd></div>
+            </dl>
+        </section>
     </div>
 
-    <div class="card-dark" style="margin:0 1.25rem 0.8rem;padding:1.1rem;">
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.5rem;">
-            <div style="text-align:center;">
-                <div style="font-family:'Outfit',sans-serif;font-size:1.2rem;font-weight:700;" class="gradient-text">{{ $totalPersonas }}</div>
-                <div style="font-size:0.55rem;color:var(--silver-dark);text-transform:uppercase;letter-spacing:0.08em;margin-top:0.1rem;">Personas</div>
-            </div>
-            <div style="text-align:center;">
-                <div style="font-family:'Outfit',sans-serif;font-size:1.2rem;font-weight:700;" class="gradient-text">{{ $totalConsignaciones }}</div>
-                <div style="font-size:0.55rem;color:var(--silver-dark);text-transform:uppercase;letter-spacing:0.08em;margin-top:0.1rem;">Consign.</div>
-            </div>
-            <div style="text-align:center;">
-                <div style="font-family:'Outfit',sans-serif;font-size:1.2rem;font-weight:700;" class="gradient-text">{{ '$ ' . number_format($totalConsignado, 0, ',', '.') }}</div>
-                <div style="font-size:0.55rem;color:var(--silver-dark);text-transform:uppercase;letter-spacing:0.08em;margin-top:0.1rem;">Total</div>
-            </div>
-            <div style="text-align:center;">
-                <div style="font-family:'Outfit',sans-serif;font-size:1.2rem;font-weight:700;color:#7ab87a;">{{ '$ ' . number_format($totalIntereses, 0, ',', '.') }}</div>
-                <div style="font-size:0.55rem;color:var(--silver-dark);text-transform:uppercase;letter-spacing:0.08em;margin-top:0.1rem;">Inter&eacute;s</div>
-            </div>
-        </div>
+    <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xl">Últimas consignaciones</h2>
+        <a href="{{ route('consignaciones.index') }}" class="text-link inline-flex items-center min-h-[44px]">Ver todas</a>
     </div>
 
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;padding:0 1.25rem 1rem;">
-        <div class="card-dark" style="padding:0.85rem 0.9rem;text-align:center;">
-            <div style="font-family:'Outfit',sans-serif;font-size:1.1rem;font-weight:700;color:var(--silver-bright);">{{ $hoy }}</div>
-            <div style="font-size:0.58rem;color:var(--silver-dark);letter-spacing:0.05em;text-transform:uppercase;margin-top:0.1rem;">Consign. hoy</div>
-        </div>
-        <div class="card-dark" style="padding:0.85rem 0.9rem;text-align:center;">
-            <div style="font-family:'Outfit',sans-serif;font-size:1.1rem;font-weight:700;color:var(--silver-bright);">{{ $mesActual }}</div>
-            <div style="font-size:0.58rem;color:var(--silver-dark);letter-spacing:0.05em;text-transform:uppercase;margin-top:0.1rem;">Consign. del mes</div>
-        </div>
-    </div>
-
-    <div style="padding:0 1.25rem 0.5rem;display:flex;align-items:center;justify-content:space-between;">
-        <h2 style="font-family:'Outfit',sans-serif;font-size:0.8rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--silver);margin:0;">
-            &Uacute;ltimas consignaciones
-        </h2>
-        <span style="font-size:0.7rem;color:var(--silver-dark);">{{ $ultimasConsignaciones->count() }} registros</span>
-    </div>
-
-    <div style="padding:0 1.25rem;display:flex;flex-direction:column;gap:0.55rem;padding-bottom:calc(var(--bottom-nav-h) + 1.5rem);">
-        @forelse ($ultimasConsignaciones as $i => $consig)
-            <a href="{{ route('consignaciones.show', $consig) }}" class="card-dark-hover" style="padding:0.9rem 1rem;text-decoration:none;display:block;animation:fadeUpCard 0.4s {{ $i * 0.04 }}s ease both;">
-                <div style="display:flex;align-items:center;justify-content:space-between;">
-                    <div style="flex:1;min-width:0;">
-                        <div style="font-family:'Outfit',sans-serif;font-size:0.95rem;font-weight:600;color:var(--silver-bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                            {{ $consig->persona?->nombre_completo ?? 'Sin persona' }}
-                        </div>
-                        <div style="font-size:0.68rem;color:var(--silver-dark);margin-top:0.2rem;display:flex;align-items:center;gap:0.5rem;">
-                            <span style="color:var(--silver);">{{ \Carbon\Carbon::parse($consig->fecha_consignacion)->format('d M Y') }}</span>
-                            @if ($consig->interes_aplicado)
-                                <span style="color:var(--border-lit);">&middot;</span>
-                                <span style="color:#7a9a7a;">+{{ '$ ' . number_format($consig->interes_aplicado, 0, ',', '.') }} int.</span>
-                            @endif
-                        </div>
-                    </div>
-                    <div style="text-align:right;flex-shrink:0;">
-                        <div style="font-family:'Outfit',sans-serif;font-size:1rem;font-weight:700;" class="gradient-text">
-                            {{ '$ ' . number_format($consig->valor_consignado, 0, ',', '.') }}
-                        </div>
-                    </div>
-                </div>
-            </a>
+    <div class="card rows">
+        @forelse ($ultimasConsignaciones as $consig)
+            <x-consignacion-row :consig="$consig" />
         @empty
-            <div style="text-align:center;padding:3rem 2rem;">
-                <div style="font-size:2rem;color:var(--border-lit);margin-bottom:0.8rem;">&#9671;</div>
-                <p style="font-size:0.8rem;color:var(--silver-dark);line-height:1.5;">
-                    A&uacute;n no hay consignaciones<br>registradas en el sistema.
-                </p>
-            </div>
+            <x-empty-state icon="deposit">
+                <p>Aún no hay consignaciones.</p>
+                <a href="{{ route('consignaciones.create') }}" class="btn btn-primary mt-4">Registrar la primera</a>
+            </x-empty-state>
         @endforelse
     </div>
 @endsection

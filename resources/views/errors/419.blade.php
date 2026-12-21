@@ -1,5 +1,5 @@
 @extends('errors::minimal')
 
-@section('title', __('Page Expired'))
+@section('title', 'La página caducó')
 @section('code', '419')
-@section('message', __('Page Expired'))
+@section('message', 'Pasó mucho tiempo sin actividad. Vuelve al inicio e inténtalo de nuevo.')

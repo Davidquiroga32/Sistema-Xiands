@@ -1,42 +1,42 @@
-
-
-import Alpine from 'alpinejs';
-
-window.Alpine = Alpine;
-
-Alpine.start();
-
-function applyThemeColor() {
-    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-    let meta = document.querySelector('meta[name="theme-color"]');
-    if (!meta) {
-        meta = document.createElement('meta');
-        meta.name = 'theme-color';
-        document.head.appendChild(meta);
-    }
-    meta.setAttribute('content', isLight ? '#ffffff' : '#080808');
-}
+// Alpine lo carga Livewire (@livewireScripts); importarlo aquí lo iniciaría dos veces.
 
 window.toggleTheme = function () {
     const html = document.documentElement;
-    const isLight = html.getAttribute('data-theme') === 'light';
+    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
 
-    if (isLight) {
-        html.removeAttribute('data-theme');
-    } else {
-        html.setAttribute('data-theme', 'light');
-    }
+    html.setAttribute('data-theme', next);
 
     try {
-        localStorage.setItem('xiands-theme', isLight ? 'dark' : 'light');
+        localStorage.setItem('xiands-theme', next);
     } catch (e) {
         // Almacenamiento no disponible (modo privado, etc.) — el tema no persiste entre visitas.
     }
-
-    applyThemeColor();
 };
 
-applyThemeColor();
+// Evita envíos dobles: bloquea el botón mientras el servidor responde.
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+
+    if (event.defaultPrevented || form.method.toLowerCase() === 'get') {
+        return;
+    }
+
+    if (form.dataset.sending) {
+        event.preventDefault();
+        return;
+    }
+
+    form.dataset.sending = '1';
+    event.submitter?.setAttribute('aria-busy', 'true');
+});
+
+// Al volver con el botón "atrás" la página puede salir de la caché con el formulario bloqueado.
+window.addEventListener('pageshow', () => {
+    document.querySelectorAll('form[data-sending]').forEach((form) => {
+        delete form.dataset.sending;
+        form.querySelectorAll('[aria-busy]').forEach((el) => el.removeAttribute('aria-busy'));
+    });
+});
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

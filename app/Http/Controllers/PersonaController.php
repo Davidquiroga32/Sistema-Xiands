@@ -40,19 +40,29 @@ class PersonaController extends Controller
     {
         $totalConsignado = $persona->consignaciones()->vigente()->sum('valor_consignado');
         $totalIntereses = $persona->consignaciones()->vigente()->sum('interes_aplicado');
-        $totalConInteres = $persona->consignaciones()->vigente()->sum('total_con_interes');
         $numeroConsignaciones = $persona->consignaciones()->vigente()->count();
-        $ultimaConsignacion = $persona->consignaciones()->vigente()->latest('fecha_consignacion')->first();
         $consignaciones = $persona->consignaciones()->latest()->paginate(10);
+
+        $meses = collect(range(6, 0))->map(function (int $atras) use ($persona) {
+            $mes = now()->startOfMonth()->subMonths($atras);
+
+            return [
+                'nombre' => $mes->translatedFormat('F Y'),
+                'corto' => $mes->translatedFormat('M'),
+                'valor' => (float) $persona->consignaciones()->vigente()
+                    ->whereMonth('fecha_consignacion', $mes->month)
+                    ->whereYear('fecha_consignacion', $mes->year)
+                    ->sum('valor_consignado'),
+            ];
+        });
 
         return view('personas.show', compact(
             'persona',
             'totalConsignado',
             'totalIntereses',
-            'totalConInteres',
             'numeroConsignaciones',
-            'ultimaConsignacion',
-            'consignaciones'
+            'consignaciones',
+            'meses'
         ));
     }
 
@@ -65,7 +75,7 @@ class PersonaController extends Controller
     {
         $persona->update($request->validated());
 
-        return redirect()->back()->with('success', 'Persona actualizada exitosamente.');
+        return redirect()->route('personas.show', $persona)->with('success', 'Persona actualizada exitosamente.');
     }
 
     public function destroy(Persona $persona): RedirectResponse

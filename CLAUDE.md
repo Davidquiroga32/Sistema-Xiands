@@ -70,15 +70,17 @@ php artisan migrate:fresh --seed   # corre RoleSeeder, AdminSeeder, TestDataSeed
 - La exportación a PDF usa `barryvdh/laravel-dompdf`; la exportación a Excel usa `maatwebsite/excel`. Ambas aceptan `tipo` (`consignaciones`|`personas`) y filtros opcionales `fecha_desde`/`fecha_hasta`, aplicados solo a la exportación de `consignaciones`.
 
 ### Estilos
-- Tema oscuro personalizado, no utility-first de Tailwind — la mayoría de los estilos viven en `resources/css/app.css` dentro de `@layer components` (`.btn-primary-dark`, `.card-dark`, `.input-dark`, `.label-dark`, etc.) más variables CSS (`--black`, `--card`, `--border`, `--silver*`, `--accent`, etc.) definidas en `:root`.
+- Tema claro y oscuro con variables CSS en `:root` y `[data-theme="dark"]` (`--bg`, `--surface`, `--line`, `--text*`, `--primary`, `--ok`, `--danger`, `--brand*`). Los estilos viven en `resources/css/app.css` dentro de `@layer components` (`.btn` + `.btn-primary|secondary|danger`, `.card`, `.input`, `.label`, `.rows`/`.row`, `.sheet`, etc.). Sin elección guardada se usa el tema del sistema (`localStorage: xiands-theme`). La zona de marca (`--brand`) es oscura en ambos temas para que el logo plateado resalte.
+- Usa los componentes Blade antes que escribir markup: `x-field`, `x-password-input` (con ojito), `x-money-input`, `x-comprobante-input`, `x-bottom-sheet`, `x-confirm`, `x-page-header`, `x-consignacion-row`, `x-icon`. Montos con `@pesos($valor)`.
+- Alpine lo carga Livewire (`@livewireScripts`): no lo importes en `resources/js/app.js` o se inicia dos veces.
 - Todo input de formulario necesita un `<label>` visible — el placeholder nunca sustituye al label (regla mobile-first).
 - Los botones interactivos deben medir al menos `48px` de alto (touch target) — la clase base `.btn` fuerza `min-height: 48px`.
-- La barra de navegación inferior (`x-bottom-nav`) siempre está visible en mobile; todavía no existe un sidebar para desktop.
+- Navegación: barra inferior (`x-bottom-nav`) en móvil y barra lateral (`x-sidebar`) desde 1024px.
 
 ## Testing
 - `phpunit.xml` fuerza SQLite `:memory:`, cache/sesión en array, cola sync — los tests nunca tocan la configuración de MySQL del `.env`. `RefreshDatabase` corre las migraciones automáticamente en cada test.
 - `composer test` limpia la config cacheada primero (`config:clear`) para evitar que una cache vieja apuntando a MySQL rompa los tests con SQLite — corre los tests con `composer test` en vez de `php artisan test` directo si hay posibilidad de config cacheada.
-- Por ahora solo existen los tests de auth/perfil de Breeze (`tests/Feature/Auth/`, `tests/Feature/ProfileTest.php`) — todavía no hay tests de feature para Personas, Consignaciones o Reportes.
+- Además de los tests de auth/perfil, `tests/Feature/PantallasTest.php` abre todas las pantallas con cada rol y comprueba que `lang/es/validation.php` tenga todas las reglas de Laravel (así ningún aviso sale en inglés).
 
 ## Notas de entorno
 - `.env` tiene `DB_CONNECTION` por defecto en MySQL (`xiands` / `root` / sin password) para desarrollo local — no lo usa el test suite.

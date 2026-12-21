@@ -1,4 +1,4 @@
-<meta name="theme-color" content="#080808">
+<meta name="theme-color" content="#0f1e29">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">

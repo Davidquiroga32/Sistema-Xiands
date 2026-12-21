@@ -1,10 +1,11 @@
 @extends('layouts.app')
 
 @section('title', 'Personas')
-@section('page_title', 'Personas')
 
 @section('content')
-    <livewire:buscar-persona />
+    <x-page-header title="Personas">
+        <a href="{{ route('personas.create') }}" class="btn btn-primary"><x-icon name="plus" /> Nueva persona</a>
+    </x-page-header>
 
-    <a href="{{ route('personas.create') }}" class="fab" title="Nueva persona">&#43;</a>
+    <livewire:buscar-persona />
 @endsection
