@@ -54,6 +54,9 @@ FROM base
 
 COPY --from=builder /app /app
 
+# Para la copia diaria de la base de datos (misma versión que el servicio db)
+COPY --from=mysql:8.4 /usr/bin/mysqldump /usr/local/bin/mysqldump
+
 COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-xiands.ini
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh

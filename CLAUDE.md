@@ -63,6 +63,10 @@ php artisan migrate:fresh --seed   # corre RoleSeeder, AdminSeeder, TestDataSeed
 - `ConsignacionController::disk()` cae a `local` si el disco es `b2` pero no tiene una key configurada — no asumas que B2 siempre está disponible; revisa este fallback si estás depurando problemas de almacenamiento.
 - Las URLs para ver un comprobante siempre son firmadas y temporales (`Storage::disk(...)->temporaryUrl(...)`), generadas al momento de leer, nunca persistidas.
 
+### Copias de la base de datos
+- `respaldo:base-datos` (`app/Console/Commands/RespaldarBaseDatos.php`, programado en `routes/console.php`, solo en producción) sube una copia al día a Backblaze: `respaldos/xiands-AAAA-MM-DD.sql.gz`, y borra las de más de 30 días. `--forzar` rehace la de hoy. Si falla queda en los logs de `app`.
+- Restaurar (reemplaza los datos actuales): descargar el archivo y, en `/opt/xiands`, `gunzip -c copia.sql.gz | docker compose -f docker-compose.prod.yml exec -T db sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysql -u xiands xiands'`.
+
 ### OCR (`app/Services/OcrService.php`)
 - Despacha según `config('services.ocr.engine')`: `tesseract` (vía `thiagoalessio/tesseract-ocr`, requiere el binario de Tesseract instalado en el host) o `google_vision` (stub, no implementado — siempre retorna `null`). El valor por defecto es `none`, es decir, el OCR no hace nada a menos que se configure explícitamente.
 - El parseo por regex (`parsearTexto`) extrae fecha, valor monetario, una lista hardcodeada de bancos colombianos, y un número de referencia del texto crudo del OCR — es heurístico, no un parser estructurado.
